@@ -112,6 +112,34 @@ class HTTPTests(unittest.TestCase):
             self.assertNotIn(b"PRIVATE_CANARY", data)
             r.close(); c.close()
 
+    def test_tasks_are_newest_first_in_status_and_stream(self):
+        self.state["tasks"] = [
+            {"id": "undated"},
+            {"id": "old", "updated_at": "2030-01-01T18:00:00+08:00"},
+            {"id": "invalid", "updated_at": "unknown"},
+            {"id": "new", "updated_at": "2030-01-01T11:00:00Z", "status": "done"},
+            {"id": "tied", "updated_at": "2030-01-01T19:00:00+08:00"},
+        ]
+        first = ["new", "tied", "old", "undated", "invalid"]
+        status = json.loads(self.request("/api/status")[2])
+        self.assertEqual([t["id"] for t in status["tasks"]], first)
+
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=3)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/api/events")
+        response = connection.getresponse()
+        self.addCleanup(response.close)
+
+        def next_task_ids():
+            while line := response.readline():
+                if line.startswith(b"data: "):
+                    return [t["id"] for t in json.loads(line[6:])["tasks"]]
+            self.fail("SSE closed without a task update")
+
+        self.assertEqual(next_task_ids(), first)
+        self.state["tasks"][1]["updated_at"] = "2030-01-01T12:00:00Z"
+        self.assertEqual(next_task_ids(), ["old", "new", "tied", "undated", "invalid"])
+
     def test_hub_tabs_are_cached_and_producer_endpoint_does_not_aggregate(self):
         path = Path(self.folder.name) / "sources.json"
         url = "http://%s:%s/api/status" % self.server.server_address
