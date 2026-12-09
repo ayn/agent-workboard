@@ -10,7 +10,7 @@ tasks, 500 team members, 50 cards, and 20 links or sources.
 {
   "updated_at": "2030-01-01T12:00:00Z",
   "tasks": [
-    {"id": "review", "title": "Review changes", "status": "waiting", "detail": "Waiting for feedback.", "url": "https://example.com/review"}
+    {"id": "review", "title": "Review changes", "status": "waiting", "detail": "Waiting for feedback.", "updated_at": "2030-01-01T11:55:00Z", "url": "https://example.com/review"}
   ],
   "cards": [
     {"id": "checks", "label": "Checks passed", "value": 12, "note": "Example metric", "progress": {"value": 12, "max": 16}},
@@ -24,6 +24,10 @@ A card value can be a string or a finite number. Numeric values use locale-aware
 grouping. Optional `precision` is 0–3, and optional `unit` follows the value.
 Progress requires numeric `0 <= value <= max` and `max > 0`. Invalid progress is
 omitted. The producer calculates estimates and explains their limitations in notes.
+
+Set a task's optional `updated_at` to an ISO 8601 timestamp with a time zone
+when the task changes. Tasks appear newest first. Ties and tasks without valid
+timestamps retain their supplied order, with undated tasks after dated tasks.
 
 `team.json`:
 

@@ -65,6 +65,16 @@ def safe_url(value):
     return None
 
 
+def task_update_time(task):
+    try:
+        updated = datetime.fromisoformat(task["updated_at"].strip().replace("Z", "+00:00"))
+        if updated.tzinfo is not None:
+            return updated
+    except ValueError:
+        pass
+    return datetime.min.replace(tzinfo=timezone.utc)
+
+
 def project(raw):
     """Explicit presentation fields only; arbitrary input metadata never reaches HTTP."""
     raw = raw if isinstance(raw, dict) else {}
@@ -79,6 +89,7 @@ def project(raw):
         if url := safe_url(task.get("url")):
             row["url"] = url
         result["tasks"].append(row)
+    result["tasks"].sort(key=task_update_time, reverse=True)
     team = raw.get("team")
     if isinstance(team, dict):
         result["team"]["updated_at"] = text(team.get("updated_at"))
